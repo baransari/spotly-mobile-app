@@ -11,55 +11,27 @@ import {
   View,
 } from "react-native";
 
-//FIREBASE FUNCTIONS
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../config/firebase";
+//CUSTOM HOOKS
+import { useAuth } from "../hooks/useAuth";
+
 
 export default function SignupScreen({ navigation }: any) {
   //STATES
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+
+
+  //CUSTOM HOOKS
+  const { isLoading, signup } = useAuth();
 
   //SIGNUP FUNCTION
   const handleSignUp = async () => {
-    //1 . Güvenlik Kontrolü : Inputların boşluğu
-    if (!email.trim() || !password.trim()) {
-      Alert.alert(
-        "Hata!",
-        "Lütfen e-posta ve Şifre alanlarını boş bırakmayınız!",
-      );
-      return;
+    const isSuccess = await signup(email, password);
+
+    if(isSuccess){
+      navigation.replace('Home');
     }
-
-    setLoading(true);
-
-    try {
-      //2.Firebase'e kayıt isteği atma
-      await createUserWithEmailAndPassword(auth, email, password);
-
-      Alert.alert(
-        "Başarılı!",
-        "Kayıt Olundu! Şimdi Profilini Düzenleyebilirsin.",
-      );
-
-      //3.Başarılıysa Ana Sayfaya Gönder
-      navigation.replace("Home");
-    } catch (error: any) {
-      //3.Hata Yakalama
-      let msg = "Kayıt alırken bir hata oluştu.";
-      if (error.code === "auth/email-already-in-use")
-        msg = "Bu e-posta adresi zaten kullanılıyor.";
-      if (error.code === "auth/weak-password")
-        msg = "Şifre en az 6 karakter olmalıdır.";
-      if (error.code === "auth/invalid-email")
-        msg = "Lütfen geçerli bir e-posta adresi giriniz.";
-
-      Alert.alert("Hata", msg);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }
 
   return (
     <KeyboardAvoidingView
@@ -98,9 +70,9 @@ export default function SignupScreen({ navigation }: any) {
         <TouchableOpacity
           style={styles.signupButton}
           onPress={handleSignUp}
-          disabled={loading} //Yüklenirken butona tekrar basılmasını engeller
+          disabled={isLoading} //Yüklenirken butona tekrar basılmasını engeller
         >
-          {loading ? (
+          {isLoading ? (
             <ActivityIndicator color="white" />
           ) : (
             <Text style={styles.signupButtonText}>Kayıt Ol</Text>

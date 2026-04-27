@@ -11,52 +11,28 @@ import {
   View,
 } from "react-native";
 
-//FIREBASE FUNCTİON
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../config/firebase";
+//CUSTOM HOOKS
+import { useAuth } from "../hooks/useAuth";
 
 export default function LoginScreen({ navigation }: any) {
   //STATES
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  
+
+  //HOOKS
+  const { isLoading, login } = useAuth();
 
   //LOGIN FUNCTION
   const handleLogin = async () => {
-    //1. GÜVENLİK KONTROLÜ
-    if (!email.trim() || !password.trim()) {
-      Alert.alert(
-        "Hata!",
-        "Lütfen e-posta ve şifre alanlarını boş bırakmayınız!",
-      );
-      return;
+    const isSucces = await login(email, password); 
+
+    if(isSucces){
+      navigation.replace('Home'); //Başarılıysa ana sayfaya git
     }
-
-    setLoading(true);
-
-    try {
-      //FIREBASE CONTROL
-      await signInWithEmailAndPassword(auth, email, password);
-
-      //Hata vermezse kod buraya düşer.Yani giriş başarılı!
-      navigation.replace("Home");
-    } catch (error: any) {
-      let msg = "Giriş yaparken bir hata oluştu.";
-      if (
-        error.code === "auth/invalid-credential" ||
-        error.code === "auth/user-not-found" ||
-        error.code === "auth/wrong-password"
-      ) {
-        msg = "E-posta veya şifre yanlış.";
-      } else if (error.code === "auth/invalid-email") {
-        msg = "Lütfen geçerli bir e-posta adresi giriniz.";
-      }
-
-      Alert.alert("Giriş Başarısız!", msg);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }
+    
+    
 
   return (
     <KeyboardAvoidingView
@@ -101,9 +77,9 @@ export default function LoginScreen({ navigation }: any) {
         <TouchableOpacity
           style={styles.loginButton}
           onPress={handleLogin}
-          disabled={loading}
+          disabled={isLoading}
         >
-          {loading ? (
+          {isLoading ? (
             <ActivityIndicator color="white" />
           ) : (
             <Text style={styles.loginButtonText}>Giriş Yap</Text>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -11,45 +10,20 @@ import {
   View,
 } from "react-native";
 
-//FIREBASE FUNCTİON
-import { sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "../config/firebase";
+//CUSTOM HOOKS
+import { useAuth } from "../hooks/useAuth";
 
 export default function ForgotPasswordScreen({ navigation }: any) {
   //STATES
   const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { isLoading, resetPassword } = useAuth();
 
   //FORGOT PASSWORD FUNCTION
   const handleForgotPassword = async () => {
-    //1.Securıty check
-    if (!email.trim()) {
-      Alert.alert("Hata!", "Lütfen e-posta adresinizi giriniz.");
-      return;
-    }
+    const isSuccess = await resetPassword(email);
 
-    try {
-      //2.Firebase'e şifre sıfırlama isteği atma
-      await sendPasswordResetEmail(auth, email);
-
-      Alert.alert(
-        "Başarılı!",
-        "Şifre sıfırlama linki e-posta adresinize gönderildi.",
-      );
-
-      //Başarılıysa Login ekranına geri dön
+    if (isSuccess) {
       navigation.goBack();
-    } catch (error: any) {
-      //3.Hata yakalama
-      let msg = "Bir hata oluştu.";
-      if (error.code === "auth/user-not-found")
-        msg = "Bu e-posta adresiyle kayıtlı bir kullanıcı bulunamadı.";
-      if (error.code === "auth/invalid-email")
-        msg = "Lütfen geçerli bir e-posta adresi giriniz.";
-
-      Alert.alert("Hata!", msg);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -82,7 +56,7 @@ export default function ForgotPasswordScreen({ navigation }: any) {
           style={styles.resetButton}
           onPress={handleForgotPassword}
         >
-          {loading ? (
+          {isLoading ? (
             <ActivityIndicator color="white" />
           ) : (
             <Text style={styles.resetButtonText}>Şifremi Sıfırla</Text>
